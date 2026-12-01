@@ -22,7 +22,7 @@ $sources = [
 	new Source(new MenickaCz(3854, 'Na Růžku', 'https://www.naruzkubrno.cz/tydenni-menu/', 'ruzek')),
 	new Source(new MenickaCz(2609, 'Pizzeria Al Capone', 'https://www.pizzaalcapone.cz/poledni-menu', 'alcapone')),
 	new Source(new MenickaCz(6468, 'Divá Bára', 'https://www.restauracedivabara.cz/menu/', 'bara')),
-	new Source(new MenickaCz(2752, 'U Dřeváka Beer&Grill', 'https://udrevaka.cz/pages/poledni-menu', 'drevak')),
+	new Source(new UDrevaka),
 	new Source(new Tao),
 	new Source(new Bratri),
 	new Source(new MenickaCz(5429, 'Bistro PLAC', 'https://bistroplac.cz/online-menu/section:obedove-menu-11-14h', 'plac')),
