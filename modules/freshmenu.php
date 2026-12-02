@@ -20,7 +20,7 @@ class FreshMenu extends LunchMenuSource
 		$menus = $web['html']->find("nav ul li ul.sub-menu li a");
 
 		foreach($menus as $menu) {
-			if (mb_strtolower($menu->plaintext) != $this->restaurant)
+			if (mb_strtolower(trim(html_entity_decode($menu->plaintext))) != $this->restaurant)
 				continue;
 
 			$this->sourceLink = $menu->attr['href'];
@@ -30,35 +30,52 @@ class FreshMenu extends LunchMenuSource
 			throw new ScrapingFailedException("PDF link not found");
 
 		$cached = $this->downloadRaw($cacheSourceExpires);
-		$today = date('N', $todayDate) - 1;  // 0 = monday, 6 = sunday
 		$result = new LunchMenuResult($cached['stored']);
 
-		$pdf = new PDF2Text();
-		$pdf->setContents($cached['contents']);
-		$pdf->decodePDF();
+		// PDF2Text can't decode the fonts used in these PDFs (custom ToUnicode maps), use Smalot
+		try {
+			$parser = new \Smalot\PdfParser\Parser();
+			$text = $parser->parseContent($cached['contents'])->getText();
+		} catch (Exception $e) {
+			throw new ScrapingFailedException("PDF parsing failed: " . $e->getMessage());
+		}
 
-		$output = $pdf->output();
+		$lines = preg_split('/\R/u', $text);
+		$days = 'Pondělí|Úterý|Středa|Čtvrtek|Pátek|Sobota|Neděle';
+		$inToday = false;
+		$foundAnyDay = false;
 
-		$output = preg_replace('![ ]+!', ' ', $output); # reduce spaces
-		$output = preg_replace('![\n]+!', '', $output); # remove newlines
+		foreach ($lines as $line) {
+			$line = trim(preg_replace('/\s+/u', ' ', $line));
+			if ($line === '')
+				continue;
 
-		$substrs = preg_split('/\s*(Pondělí|Úterý|Středa|Čtvrtek|Pátek|_)\s*/', $output);
-		$weekmenu = array_slice($substrs, 1, 5);
-		$daymenu = $weekmenu[$today];
+			// day header, e.g. "Pondělí: 30. 11. 2026"
+			if (preg_match("/^($days):?\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/u", $line, $m)) {
+				$foundAnyDay = true;
+				$inToday = mktime(0, 0, 0, $m[3], $m[2], $m[4]) == mktime(0, 0, 0, date('n', $todayDate), date('j', $todayDate), date('Y', $todayDate));
+				continue;
+			}
 
-		$match = preg_match('/\s*(Polévka[:]\s+.*)\s+(1\..*)\s+(2\..*)\s+(3\..*)\s+(4\..*)\s+(5\..*)/', $daymenu, $matches);
-		$dishes = array_slice($matches, 1);
+			// end of the week menu (separator line before the allergen list)
+			if (preg_match('/^_{5,}/', $line))
+				$inToday = false;
 
-		foreach($dishes as $dish) {
-			$match = preg_match('/^\s*(.*?)\s+([0-9]*\s*Kč)\s*$/', $dish, $matches);
-			if ($match) {
-				$what = $matches[1];
-				$price = $matches[2];
-				$result->dishes[] = new Dish($what, $price);
-			} else {
-				$result->dishes[] = new Dish($dish);
+			if (!$inToday)
+				continue;
+
+			if (preg_match('/^Polévka:\s*(.+)$/u', $line, $m)) {
+				$result->dishes[] = new Dish('Polévka: ' . $m[1]);
+
+			// "1.200g Smažený květák, ... (1,3,7,10)139 Kč"
+			// unnumbered lines are ignored: the PDF contains hidden leftover text
+			} elseif (preg_match('/^(\d+)\.\s*(\d+\s*g)\s*(.+?)\s*(\d+)\s*Kč$/u', $line, $m)) {
+				$result->dishes[] = new Dish($m[3], "$m[4] Kč", $m[2], NULL, $m[1]);
 			}
 		}
+
+		if (!$foundAnyDay)
+			throw new ScrapingFailedException("No day headers found in PDF");
 
 		return $result;
 	}
