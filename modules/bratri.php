@@ -7,9 +7,6 @@ class Bratri extends LunchMenuSource
 	public $icon = 'bratri';
 	public $note = 'Silně experimentální, menu se tahá z PDF, lepší zdroj asi není.';
 
-	// used when the link cannot be found on the homepage
-	private $defaultPdf = 'https://cdn.website.dish.co/media/75/52/10332447/Obedova-nabidka.pdf';
-
 	private static $days = ['Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek'];
 
 	public function getTodaysMenu($todayDate, $cacheSourceExpires)
@@ -77,6 +74,6 @@ class Bratri extends LunchMenuSource
 			if (stripos($href, 'Obedova') !== false || mb_stripos($a->plaintext, 'Obědová') !== false)
 				return $href;
 		}
-		return $this->defaultPdf;
+		throw new ScrapingFailedException("Odkaz na obědovou nabídku nenalezen");
 	}
 }
