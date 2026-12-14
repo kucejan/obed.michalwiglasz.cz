@@ -24,4 +24,5 @@ $sources = [
 	new Source(new MenickaCz(9363, 'Bistro na Botance', 'https://www.facebook.com/BistroNaBotance', 'botanka')),
 	new Source(new Tao),
 	new Source(new MenickaCz(4116, 'Padagali', 'https://padagali.cz/', 'pagadali')),
+	new Source(new MenickaCz(9517, 'Sono Grill&Bar', 'https://www.sonogrillbar.cz/obedove-menu/', 'sono-logo')),
 ];
