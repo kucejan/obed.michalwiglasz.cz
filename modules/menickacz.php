@@ -33,8 +33,8 @@ class MenickaCz extends LunchMenuSource {
 			$priceTag = $dish->find("div.cena", 0);
 			if (!$nameTag) continue;
 
-			$name = trim($nameTag->plaintext);
-			$price = ($priceTag) ? trim($priceTag->plaintext) : NULL;
+			$name = trim(preg_replace('/\s+/u', ' ', $nameTag->plaintext));
+			$price = ($priceTag) ? trim(preg_replace('/\s+/u', ' ', $priceTag->plaintext)) : NULL;
 
 			$result->dishes[] = new Dish($name, $price);
 		}
